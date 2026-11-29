@@ -1,0 +1,75 @@
+# Docker Compose: starts the whole blog (MongoDB + backend + frontend) with ONE command:
+#     docker compose up --build -d
+# Needs a file named ".env" next to this file (copy .env.example and choose a password).
+
+name: blog
+
+services:
+  # ---------- 1) MongoDB database ----------
+  blog-database:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      # Creates an admin user the first time the (empty) database volume is initialised.
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Create a .env file (copy .env.example) and set MONGO_ROOT_PASSWORD}
+    volumes:
+      # Named volume: the data survives "docker compose down" and container re-creation.
+      - blog-db-data:/data/db
+    # NO "ports:" section on purpose: MongoDB is reachable only by the other containers
+    # (through the private network), not from your computer or the internet.
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - blog-net
+
+  # ---------- 2) Backend (Express API) ----------
+  blog-backend:
+    build: ./backend
+    image: blog-backend:latest
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      # The host name is the SERVICE NAME "blog-database" (Compose DNS), NOT localhost:
+      # inside a container, "localhost" is the container itself.
+      # authSource=admin because the user was created in the "admin" database.
+      DATABASE_URL: mongodb://${MONGO_ROOT_USERNAME:-root}:${MONGO_ROOT_PASSWORD}@blog-database:27017/blog?authSource=admin
+      # Only the frontend (as the browser sees it) may call the API from a web page.
+      CORS_ORIGIN: http://localhost:3002
+    ports:
+      - "3001:3001"   # host:container -> the browser reaches the API at http://localhost:3001
+    depends_on:
+      blog-database:
+        condition: service_healthy   # start only after MongoDB answers its health check
+    # (health check: defined by HEALTHCHECK in backend/Dockerfile -> GET /health)
+    networks:
+      - blog-net
+
+  # ---------- 3) Frontend (React build served by nginx) ----------
+  blog-frontend:
+    build:
+      context: ./frontend
+      args:
+        # Runs in the USER'S BROWSER, so it must be an address the browser can reach:
+        # http://localhost:3001 (published port of the backend), NOT http://blog-backend:3001.
+        # It is baked into the JavaScript at build time (see frontend/Dockerfile).
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:-http://localhost:3001/api/v1}
+    image: blog-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "3002:8080"   # nginx listens on 8080 inside the container
+    depends_on:
+      blog-backend:
+        condition: service_healthy
+    networks:
+      - blog-net
+
+volumes:
+  blog-db-data:
+
+networks:
+  blog-net:
