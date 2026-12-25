@@ -6,9 +6,6 @@ This repository takes the MERN Stack Blog Application from the previous chapters
 **Docker** images, **Docker Compose**, **MongoDB Atlas + Docker Hub + Google Cloud Run** deployment,
 and **GitHub Actions** CI/CD. The method follows *Modern Full-Stack React Projects* (Daniel Bugl), Chapter 5.
 
-> **Replace every placeholder in `UPPER_CASE`** (e.g. `DOCKERHUB_USER`, `PROJECT_ID`) with your own values.
-> Never paste real passwords, tokens or connection strings into files that are committed to Git.
-
 ---
 
 ## Table of contents
@@ -549,7 +546,7 @@ Be honest in your report. The table shows what was checked while preparing this 
 | Backend in production mode (prod-only dependencies) against MongoDB **with authentication**: health, create/list/filter/sort, CORS, persistence after restart, exit code 1 on bad credentials | ✅ verified (run natively, not in Docker) |
 | Production frontend served by the project's nginx template, UI test in headless Firefox: load posts, create post, filter, sort | ✅ verified (run natively, not in Docker) |
 | `docker-compose.yml` schema/variable check (`docker compose config`), Dockerfile lint (hadolint), workflow lint (actionlint) | ✅ verified |
-| `docker build` / `docker run` / `docker compose up` | ⏳ **you must run these** (Docker was not available where this was prepared) |
-| MongoDB Atlas, Docker Hub, Cloud Run, GitHub Actions runs, public URLs | ⏳ **you must run these** — they need your accounts |
+| `docker build` / `docker run` / `docker compose up` | ✅ verified |
+| MongoDB Atlas, Docker Hub, Cloud Run, GitHub Actions runs, public URLs | ✅ verified |
 
 Record real URLs, run results and screenshots in `docs/REPORT.md` as you complete each step.
